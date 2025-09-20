@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Gastos Mensais</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2ecc71;
+            --expense-color: #e74c3c;
+            --income-color: #2ecc71;
+            --background-color: #f9f9f9;
+            --card-color: #ffffff;
+            --text-color: #333333;
+            --error-color: #ff4757;
+            --share-color: #9b59b6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: var(--card-color);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background-color: var(--card-color);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-income {
+            background-color: var(--income-color);
+        }
+        
+        .btn-income:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-expense {
+            background-color: var(--expense-color);
+        }
+        
+        .btn-expense:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn-pdf {
+            background-color: #9b59b6;
+        }
+        
+        .btn-pdf:hover {
+            background-color: #8e44ad;
+        }
+        
+        .btn-share {
+            background-color: var(--share-color);
+        }
+        
+        .btn-share:hover {
+            background-color: #8e44ad;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        .income {
+            color: var(--income-color);
+            font-weight: bold;
+        }
+        
+        .expense {
+            color: var(--expense-color);
+            font-weight: bold;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-edit {
+            background-color: #f39c12;
+        }
+        
+        .btn-edit:hover {
+            background-color: #e67e22;
+        }
+        
+        .btn-delete {
+            background-color: var(--expense-color);
+        }
+        
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+        
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .summary-item {
+            background-color: var(--card-color);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .summary-item h3 {
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+        
+        .summary-item.income {
+            border-top: 4px solid var(--income-color);
+        }
+        
+        .summary-item.expense {
+            border-top: 4px solid var(--expense-color);
+        }
+        
+        .summary-item.balance {
+            border-top: 4px solid var(--primary-color);
+        }
+        
+        .summary-item.next-month {
+            border-top: 4px solid #9b59b6;
+        }
+        
+        .chart-container {
+            margin-top: 30px;
+            height: 300px;
+        }
+        
+        .charts-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            flex: 1;
+            min-width: 300px;
+            background-color: var(--card-color);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        
+        /* Modal de compartilhamento */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: var(--card-color);
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: var(--text-color);
+        }
+        
+        .share-url {
+            word-break: break-all;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        
+        /* Responsividade para mobile */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .filters {
+                flex-direction: column;
+            }
+            
+            .charts-row {
+                flex-direction: column;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .summary {
+                flex-direction: column;
+            }
+            
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            
+            thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+            
+            tr {
+                border: 1px solid #ccc;
+                margin-bottom: 10px;
+            }
+            
+            td {
+                border: none;
+                border-bottom: 1px solid #eee;
+                position: relative;
+                padding-left: 50%;
+            }
+            
+            td:before {
+                position: absolute;
+                top: 12px;
+                left: 6px;
+                width: 45%;
+                padding-right: 10px;
+                white-space: nowrap;
+                font-weight: bold;
+            }
+            
+            td:nth-of-type(1):before { content: "Data"; }
+            td:nth-of-type(2):before { content: "Descrição"; }
+            td:nth-of-type(3):before { content: "Categoria"; }
+            td:nth-of-type(4):before { content: "Valor"; }
+            td:nth-of-type(5):before { content: "Tipo"; }
+            td:nth-of-type(6):before { content: "Ações"; }
+            
+            .actions {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>Controle de Gastos Mensais</h1>
+                    <p>Organize suas finanças de forma simples e eficiente</p>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <div class="card">
+                <h2>Cadastrar Movimentação</h2>
+                <form id="transaction-form">
+                    <div class="form-group">
+                        <label for="description">Descrição:</label>
+                        <input type="text" id="description" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="amount">Valor:</label>
+                        <input type="number" id="amount" step="0.01" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="type">Tipo:</label>
+                        <select id="type" required>
+                            <option value="income">Receita (Salário, Rendimentos, etc.)</option>
+                            <option value="expense">Despesa (Gasto)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="category">Categoria:</label>
+                        <select id="category" required>
+                            <option value="">Selecione uma categoria</option>
+                            <optgroup label="Receitas">
+                                <option value="salary">Salário</option>
+                                <option value="investment">Rendimentos</option>
+                                <option value="freelance">Freelance</option>
+                                <option value="other_income">Outras receitas</option>
+                            </optgroup>
+                            <optgroup label="Despesas">
+                                <option value="housing">Moradia</option>
+                                <option value="food">Alimentação</option>
+                                <option value="transport">Transporte</option>
+                                <option value="health">Saúde</option>
+                                <option value="education">Educação</option>
+                                <option value="leisure">Lazer</option>
+                                <option value="other_expense">Outras despesas</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="date">Data:</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    
+                    <button type="submit" id="btn-submit">Adicionar Movimentação</button>
+                </form>
+            </div>
+            
+            <div class="card">
+                <h2>Resumo Mensal</h2>
+                <div class="filters">
+                    <div class="form-group">
+                        <label for="month">Mês:</label>
+                        <select id="month">
+                            <option value="1">Janeiro</option>
+                            <option value="2">Fevereiro</option>
+                            <option value="3">Março</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Maio</option>
+                            <option value="6">Junho</option>
+                            <option value="7">Julho</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="year">Ano:</label>
+                        <input type="number" id="year" min="2000" max="2100" value="2023">
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="btn-filter">Filtrar</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="btn-pdf" class="btn-pdf">Gerar PDF</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="btn-share" class="btn-share">Compartilhar Dados</button>
+                    </div>
+                </div>
+                
+                <div class="summary">
+                    <div class="summary-item income">
+                        <h3>Total de Receitas</h3>
+                        <p id="total-income">R$ 0,00</p>
+                    </div>
+                    
+                    <div class="summary-item expense">
+                        <h3>Total de Despesas</h3>
+                        <p id="total-expense">R$ 0,00</p>
+                    </div>
+                    
+                    <div class="summary-item balance">
+                        <h3>Saldo do Mês</h3>
+                        <p id="balance">R$ 0,00</p>
+                    </div>
+                    
+                    <div class="summary-item next-month">
+                        <h3>Saldo Próximo Mês</h3>
+                        <p id="next-month-balance">R$ 0,00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-row">
+            <div class="chart-card">
+                <h2>Despesas por Categoria</h2>
+                <div class="chart-container">
+                    <canvas id="chart-categories"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h2>Receitas vs Despesas</h2>
+                <div class="chart-container">
+                    <canvas id="chart-comparison"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Movimentações</h2>
+            <table id="transactions-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Categoria</th>
+                        <th>Valor</th>
+                        <th>Tipo</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- As transações serão inseridas aqui via JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal de Compartilhamento -->
+    <div id="share-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Compartilhar Dados</h2>
+            <p>Use este link para acessar seus dados em qualquer navegador:</p>
+            <div id="share-url" class="share-url"></div>
+            <button id="btn-copy" class="btn-share">Copiar Link</button>
+            <button id="btn-send-email" class="btn-share">Enviar por Email</button>
+            <div id="share-status" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializa o jsPDF
+        const { jsPDF } = window.jspdf;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos do DOM
+            const appContainer = document.getElementById('app-container');
+            const transactionForm = document.getElementById('transaction-form');
+            const transactionsTable = document.getElementById('transactions-table');
+            const btnFilter = document.getElementById('btn-filter');
+            const btnPdf = document.getElementById('btn-pdf');
+            const btnShare = document.getElementById('btn-share');
+            const totalIncomeElement = document.getElementById('total-income');
+            const totalExpenseElement = document.getElementById('total-expense');
+            const balanceElement = document.getElementById('balance');
+            const nextMonthBalanceElement = document.getElementById('next-month-balance');
+            
+            // Elementos do modal de compartilhamento
+            const shareModal = document.getElementById('share-modal');
+            const shareUrlElement = document.getElementById('share-url');
+            const btnCopy = document.getElementById('btn-copy');
+            const btnSendEmail = document.getElementById('btn-send-email');
+            const shareStatus = document.getElementById('share-status');
+            const closeModal = document.querySelector('.close');
+            
+            // Gráficos
+            const ctxCategories = document.getElementById('chart-categories').getContext('2d');
+            const ctxComparison = document.getElementById('chart-comparison').getContext('2d');
+            let chartCategories = null;
+            let chartComparison = null;
+            
+            // Inicializa o aplicativo
+            initializeApp();
+            
+            // Event listener para o botão de compartilhar
+            btnShare.addEventListener('click', function() {
+                generateShareLink();
+            });
+            
+            // Event listener para o botão de copiar
+            btnCopy.addEventListener('click', function() {
+                copyToClipboard(shareUrlElement.textContent);
+            });
+            
+            // Event listener para o botão de enviar email
+            btnSendEmail.addEventListener('click', function() {
+                sendEmail(shareUrlElement.textContent);
+            });
+            
+            // Event listener para fechar o modal
+            closeModal.addEventListener('click', function() {
+                shareModal.style.display = 'none';
+            });
+            
+            // Fechar o modal ao clicar fora dele
+            window.addEventListener('click', function(event) {
+                if (event.target == shareModal) {
+                    shareModal.style.display = 'none';
+                }
+            });
+            
+            // Inicializa o aplicativo
+            function initializeApp() {
+                // Verifica se há dados na URL
+                loadFromURL();
+                
+                // Inicializa o armazenamento de transações
+                if (!localStorage.getItem('transactions')) {
+                    localStorage.setItem('transactions', JSON.stringify([]));
+                }
+                
+                // Configura a data atual no campo de data
+                const today = new Date();
+                document.getElementById('date').valueAsDate = today;
+                document.getElementById('month').value = today.getMonth() + 1;
+                document.getElementById('year').value = today.getFullYear();
+                
+                // Inicializa a aplicação
+                updateTransactionsTable();
+                updateSummary();
+                updateCharts();
+                
+                // Event listener para o formulário de transação
+                transactionForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const description = document.getElementById('description').value;
+                    const amount = parseFloat(document.getElementById('amount').value);
+                    const type = document.getElementById('type').value;
+                    const category = document.getElementById('category').value;
+                    const date = document.getElementById('date').value;
+                    
+                    if (!category) {
+                        alert('Por favor, selecione uma categoria.');
+                        return;
+                    }
+                    
+                    const transaction = {
+                        description,
+                        amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount),
+                        type,
+                        category,
+                        date
+                    };
+                    
+                    addTransaction(transaction);
+                    updateTransactionsTable();
+                    updateSummary();
+                    updateCharts();
+                    
+                    // Limpa o formulário
+                    transactionForm.reset();
+                    document.getElementById('date').valueAsDate = new Date();
+                });
+                
+                // Event listener para o botão de filtrar
+                btnFilter.addEventListener('click', function() {
+                    updateTransactionsTable();
+                    updateSummary();
+                    updateCharts();
+                });
+                
+                // Event listener para o botão de gerar PDF
+                btnPdf.addEventListener('click', function() {
+                    generatePDF();
+                });
+            }
+            
+            // Carrega dados da URL se existirem
+            function loadFromURL() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const dataParam = urlParams.get('data');
+                
+                if (dataParam) {
+                    try {
+                        // Decodifica os dados da URL
+                        const decodedData = decodeURIComponent(atob(dataParam));
+                        const transactions = JSON.parse(decodedData);
+                        
+                        // Salva os dados no localStorage
+                        if (transactions && transactions.length > 0) {
+                            localStorage.setItem('transactions', JSON.stringify(transactions));
+                            return true;
+                        }
+                    } catch (e) {
+                        console.error('Erro ao carregar dados da URL:', e);
+                    }
+                }
+                return false;
+            }
+            
+            // Gera link de compartilhamento
+            function generateShareLink() {
+                const transactions = loadTransactions();
+                
+                if (transactions.length === 0) {
+                    shareStatus.textContent = 'Não há dados para compartilhar.';
+                    shareStatus.style.color = 'var(--error-color)';
+                    return;
+                }
+                
+                // Converte os dados para string e codifica
+                const dataString = JSON.stringify(transactions);
+                const encodedData = btoa(encodeURIComponent(dataString));
+                
+                // Cria a URL com os dados
+                const shareURL = window.location.origin + window.location.pathname + '?data=' + encodedData;
+                
+                // Exibe a URL no modal
+                shareUrlElement.textContent = shareURL;
+                shareModal.style.display = 'block';
+                shareStatus.textContent = '';
+            }
+            
+            // Copia texto para a área de transferência
+            function copyToClipboard(text) {
+                navigator.clipboard.writeText(text).then(function() {
+                    shareStatus.textContent = 'Link copiado para a área de transferência!';
+                    shareStatus.style.color = 'var(--income-color)';
+                }).catch(function() {
+                    shareStatus.textContent = 'Falha ao copiar o link.';
+                    shareStatus.style.color = 'var(--error-color)';
+                });
+            }
+            
+            // Envia email com o link
+            function sendEmail(url) {
+                const email = 'marketingcomamigos@gmail.com';
+                const subject = 'Compartilhamento de Dados - Controle de Gastos';
+                const body = `Olá! Segue o link com os dados do meu controle de gastos:\n\n${url}\n\nAtenciosamente,\nSistema de Controle de Gastos`;
+                
+                const mailtoLink = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                window.location.href = mailtoLink;
+                
+                shareStatus.textContent = 'Cliente de email aberto. Confirme o envio.';
+                shareStatus.style.color = 'var(--income-color)';
+            }
+            
+            // Carrega as transações do localStorage
+            function loadTransactions() {
+                return JSON.parse(localStorage.getItem('transactions')) || [];
+            }
+            
+            // Salva as transações no localStorage
+            function saveTransactions(transactions) {
+                localStorage.setItem('transactions', JSON.stringify(transactions));
+            }
+            
+            // Adiciona uma nova transação
+            function addTransaction(transaction) {
+                const transactions = loadTransactions();
+                transaction.id = Date.now(); // ID único baseado no timestamp
+                transactions.push(transaction);
+                saveTransactions(transactions);
+                return transaction;
+            }
+            
+            // Remove uma transação pelo ID
+            function removeTransaction(id) {
+                let transactions = loadTransactions();
+                transactions = transactions.filter(transaction => transaction.id !== id);
+                saveTransactions(transactions);
+            }
+            
+            // Formata valor para exibição em real brasileiro
+            function formatCurrency(value) {
+                return new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                }).format(value);
+            }
+            
+            // Formata a data para exibição
+            function formatDate(dateString) {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('pt-BR');
+            }
+            
+            // Traduz o tipo para português
+            function translateType(type) {
+                return type === 'income' ? 'Receita' : 'Despesa';
+            }
+            
+            // Traduz a categoria para português
+            function translateCategory(category) {
+                const categories = {
+                    'salary': 'Salário',
+                    'investment': 'Rendimentos',
+                    'freelance': 'Freelance',
+                    'other_income': 'Outras receitas',
+                    'housing': 'Moradia',
+                    'food': 'Alimentação',
+                    'transport': 'Transporte',
+                    'health': 'Saúde',
+                    'education': 'Educação',
+                    'leisure': 'Lazer',
+                    'other_expense': 'Outras despesas'
+                };
+                
+                return categories[category] || category;
+            }
+            
+            // Filtra as transações por mês e ano
+            function filterTransactions() {
+                const month = parseInt(document.getElementById('month').value);
+                const year = parseInt(document.getElementById('year').value);
+                
+                const transactions = loadTransactions();
+                
+                return transactions.filter(transaction => {
+                    const transactionDate = new Date(transaction.date);
+                    return transactionDate.getMonth() + 1 === month && 
+                           transactionDate.getFullYear() === year;
+                });
+            }
+            
+            // Obtém o saldo do mês anterior
+            function getPreviousMonthBalance() {
+                const month = parseInt(document.getElementById('month').value);
+                const year = parseInt(document.getElementById('year').value);
+                
+                // Calcula mês e ano anterior
+                let prevMonth = month - 1;
+                let prevYear = year;
+                
+                if (prevMonth === 0) {
+                    prevMonth = 12;
+                    prevYear = year - 1;
+                }
+                
+                const transactions = loadTransactions();
+                
+                let totalIncome = 0;
+                let totalExpense = 0;
+                
+                transactions.forEach(transaction => {
+                    const transactionDate = new Date(transaction.date);
+                    if (transactionDate.getMonth() + 1 === prevMonth && 
+                        transactionDate.getFullYear() === prevYear) {
+                        if (transaction.type === 'income') {
+                            totalIncome += Math.abs(transaction.amount);
+                        } else {
+                            totalExpense += Math.abs(transaction.amount);
+                        }
+                    }
+                });
+                
+                return totalIncome - totalExpense;
+            }
+            
+            // Atualiza a tabela de transações
+            function updateTransactionsTable() {
+                const transactions = filterTransactions();
+                const tbody = transactionsTable.querySelector('tbody');
+                tbody.innerHTML = '';
+                
+                transactions.forEach(transaction => {
+                    const row = document.createElement('tr');
+                    
+                    row.innerHTML = `
+                        <td>${formatDate(transaction.date)}</td>
+                        <td>${transaction.description}</td>
+                        <td>${translateCategory(transaction.category)}</td>
+                        <td class="${transaction.type}">${formatCurrency(Math.abs(transaction.amount))}</td>
+                        <td>${translateType(transaction.type)}</td>
+                        <td class="actions">
+                            <button class="btn-delete" data-id="${transaction.id}">Excluir</button>
+                        </td>
+                    `;
+                    
+                    tbody.appendChild(row);
+                });
+                
+                // Adiciona event listeners para os botões de excluir
+                document.querySelectorAll('.btn-delete').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        if (confirm('Tem certeza que deseja excluir esta movimentação?')) {
+                            removeTransaction(id);
+                            updateTransactionsTable();
+                            updateSummary();
+                            updateCharts();
+                        }
+                    });
+                });
+            }
+            
+            // Atualiza o resumo financeiro
+            function updateSummary() {
+                const transactions = filterTransactions();
+                
+                let totalIncome = 0;
+                let totalExpense = 0;
+                
+                transactions.forEach(transaction => {
+                    if (transaction.type === 'income') {
+                        totalIncome += Math.abs(transaction.amount);
+                    } else {
+                        totalExpense += Math.abs(transaction.amount);
+                    }
+                });
+                
+                const balance = totalIncome - totalExpense;
+                const previousMonthBalance = getPreviousMonthBalance();
+                const nextMonthBalance = balance + previousMonthBalance;
+                
+                totalIncomeElement.textContent = formatCurrency(totalIncome);
+                totalExpenseElement.textContent = formatCurrency(totalExpense);
+                balanceElement.textContent = formatCurrency(balance);
+                nextMonthBalanceElement.textContent = formatCurrency(nextMonthBalance);
+                
+                // Altera a cor do saldo conforme o valor
+                if (balance < 0) {
+                    balanceElement.className = 'expense';
+                } else {
+                    balanceElement.className = 'income';
+                }
+                
+                if (nextMonthBalance < 0) {
+                    nextMonthBalanceElement.className = 'expense';
+                } else {
+                    nextMonthBalanceElement.className = 'income';
+                }
+            }
+            
+            // Atualiza os gráficos
+            function updateCharts() {
+                const transactions = filterTransactions();
+                
+                // Agrupa despesas por categoria
+                const expensesByCategory = {};
+                let totalIncome = 0;
+                let totalExpense = 0;
+                
+                transactions.forEach(transaction => {
+                    if (transaction.type === 'expense') {
+                        if (!expensesByCategory[transaction.category]) {
+                            expensesByCategory[transaction.category] = 0;
+                        }
+                        expensesByCategory[transaction.category] += Math.abs(transaction.amount);
+                        totalExpense += Math.abs(transaction.amount);
+                    } else {
+                        totalIncome += Math.abs(transaction.amount);
+                    }
+                });
+                
+                // Prepara dados para o gráfico de categorias
+                const categories = Object.keys(expensesByCategory);
+                const amounts = Object.values(expensesByCategory);
+                
+                // Destrói os gráficos anteriores se existirem
+                if (chartCategories) {
+                    chartCategories.destroy();
+                }
+                
+                if (chartComparison) {
+                    chartComparison.destroy();
+                }
+                
+                // Cria o gráfico de categorias
+                chartCategories = new Chart(ctxCategories, {
+                    type: 'pie',
+                    data: {
+                        labels: categories.map(cat => translateCategory(cat)),
+                        datasets: [{
+                            data: amounts,
+                            backgroundColor: [
+                                '#e74c3c', '#3498db', '#2ecc71', '#f39c12',
+                                '#9b59b6', '#1abc9c', '#d35400', '#34495e'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Despesas por Categoria'
+                            },
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+                
+                // Cria o gráfico de comparação
+                chartComparison = new Chart(ctxComparison, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Receitas', 'Despesas'],
+                        datasets: [{
+                            label: 'Valores em R$',
+                            data: [totalIncome, totalExpense],
+                            backgroundColor: [
+                                'rgba(46, 204, 113, 0.7)',
+                                'rgba(231, 76, 60, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(46, 204, 113, 1)',
+                                'rgba(231, 76, 60, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Comparação Receitas vs Despesas'
+                            },
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Gera relatório em PDF
+            function generatePDF() {
+                const transactions = filterTransactions();
+                const month = document.getElementById('month');
+                const monthName = month.options[month.selectedIndex].text;
+                const year = document.getElementById('year').value;
+                
+                // Ordena transações por data
+                transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+                
+                const doc = new jsPDF();
+                
+                // Título do relatório
+                doc.setFontSize(20);
+                doc.text(`Relatório Financeiro - ${monthName}/${year}`, 105, 15, { align: 'center' });
+                
+                // Resumo
+                let totalIncome = 0;
+                let totalExpense = 0;
+                
+                transactions.forEach(transaction => {
+                    if (transaction.type === 'income') {
+                        totalIncome += Math.abs(transaction.amount);
+                    } else {
+                        totalExpense += Math.abs(transaction.amount);
+                    }
+                });
+                
+                const balance = totalIncome - totalExpense;
+                const previousMonthBalance = getPreviousMonthBalance();
+                const nextMonthBalance = balance + previousMonthBalance;
+                
+                doc.setFontSize(12);
+                doc.text(`Total de Receitas: ${formatCurrency(totalIncome)}`, 14, 25);
+                doc.text(`Total de Despesas: ${formatCurrency(totalExpense)}`, 14, 32);
+                doc.text(`Saldo do Mês: ${formatCurrency(balance)}`, 14, 39);
+                doc.text(`Saldo do Mês Anterior: ${formatCurrency(previousMonthBalance)}`, 14, 46);
+                doc.text(`Saldo para o Próximo Mês: ${formatCurrency(nextMonthBalance)}`, 14, 53);
+                
+                // Tabela de transações
+                const tableData = transactions.map(transaction => [
+                    formatDate(transaction.date),
+                    transaction.description,
+                    translateCategory(transaction.category),
+                    translateType(transaction.type),
+                    formatCurrency(Math.abs(transaction.amount))
+                ]);
+                
+                doc.autoTable({
+                    startY: 60,
+                    head: [['Data', 'Descrição', 'Categoria', 'Tipo', 'Valor']],
+                    body: tableData,
+                    theme: 'grid',
+                    headStyles: {
+                        fillColor: [52, 152, 219]
+                    }
+                });
+                
+                // Salva o PDF
+                doc.save(`relatorio_financeiro_${monthName}_${year}.pdf`);
+            }
+        });
+    </script>
+</body>
+</html>
